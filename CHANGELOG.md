@@ -17,6 +17,7 @@
 - `rake data_drip:css` compiles the engine's Tailwind CSS; CI verifies the checked-in `tailwind.css` is up to date.
 
 ### Changed
+- **Run again** opens the new-run form with the cells the source run was sent to, instead of the defaults of a fresh form: "Run this in multiple cells" is unticked for a single-cell run, only the cells it reached are ticked for a multi-cell one, this cell is unticked when the run left it out, and each linked cell is ticked only if the run was sent there. The selection is read from the run's group and dispatch records, so it works for existing runs and needs no migration. Cells that are no longer configured are dropped. A run that arrived from another cell has no dispatch records here and keeps the defaults.
 - A multi-choice `:enum` option (the checkbox list) ticks the values of its `default:` on a fresh form, instead of ticking every value. Options without a `default:` still tick every value, and a submitted or **Run again** value still wins over the default. Unticking everything still submits `""`, which the `default:` does not replace.
 - A backfill run can be stopped before it starts, like the legs of a multi-cell group; it then never starts. Previously only a running backfill could be stopped.
 - Script runs snapshot the backfiller's name at creation, as backfill runs do, so it survives the backfiller being deleted. Previously a script run read the name live.

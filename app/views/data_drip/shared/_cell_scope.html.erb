@@ -1,9 +1,11 @@
 <%# Where the new run executes besides this cell. Locals: runnable_type
-    (:backfill or :script).
+    (:backfill or :script) and, on "Run again", selection (the
+    DataDrip::CellSelection of the source run).
 
-    "Run this in multiple cells", only in multi-cell mode: a fresh form ("Run
-    again" included) starts ticked with every cell picked; a form shown again
-    after a failed create keeps what was submitted. Unticked, the run is
+    "Run this in multiple cells", only in multi-cell mode: a fresh form starts
+    ticked with every cell picked; "Run again" starts with the cells the source
+    run was sent to; a form shown again after a failed create keeps what was
+    submitted. Unticked, the run is
     created exactly as in single-cell DataDrip: no group, no dispatches. Ticked,
     any of the cells may be picked, this one included, as long as at least one
     is: a run left out of this cell is still created here, to follow it, but
@@ -11,16 +13,25 @@
 
     Each linked cell (DataDrip.linked_cells) gets a box of its own, independent
     of the one above. A fresh form ticks it when the cell's `default_for`
-    includes this run type; a form shown again keeps what was submitted. %>
+    includes this run type; "Run again" ticks it when the source run was sent
+    there; a form shown again keeps what was submitted. %>
 <% multi_cell = DataDrip.multi_cell? %>
 <% linked_cells = DataDrip.resolved_linked_cells %>
 <% if multi_cell || linked_cells.any? %>
   <% current_cell = DataDrip.resolved_current_cell_id %>
   <% remote_cells = DataDrip.remote_cell_ids %>
+  <% copied = request.get? ? local_assigns[:selection] : nil %>
   <% submitted_ticked = !request.get? && params[:multi_cell] == "1" %>
-  <% enabled = request.get? || submitted_ticked %>
-  <% selected_cells = submitted_ticked ? Array(params[:target_cell_ids]).map(&:to_s) : remote_cells %>
-  <% current_selected = !submitted_ticked || params[:run_in_current_cell] != "0" %>
+  <% enabled = copied ? copied.multi_cell? : (request.get? || submitted_ticked) %>
+  <% selected_cells =
+       if copied&.multi_cell?
+         copied.remote_cell_ids
+       elsif submitted_ticked
+         Array(params[:target_cell_ids]).map(&:to_s)
+       else
+         remote_cells
+       end %>
+  <% current_selected = copied ? copied.current_cell? : (!submitted_ticked || params[:run_in_current_cell] != "0") %>
   <% submitted_linked = Array(params[:linked_cell_ids]).map(&:to_s) %>
 
   <fieldset class="mb-5" data-controller="cell-scope">
@@ -87,7 +98,14 @@
 
     <% linked_cells.each do |linked_cell| %>
       <% box_id = "linked_cell_#{linked_cell.id.parameterize(separator: "_")}" %>
-      <% ticked = request.get? ? linked_cell.default_for?(runnable_type) : submitted_linked.include?(linked_cell.id) %>
+      <% ticked =
+           if copied
+             copied.linked_cell_ids.include?(linked_cell.id)
+           elsif request.get?
+             linked_cell.default_for?(runnable_type)
+           else
+             submitted_linked.include?(linked_cell.id)
+           end %>
       <div class="mt-3 flex h-lh items-center gap-x-2 text-sm">
         <%= check_box_tag "linked_cell_ids[]",
             linked_cell.id,
