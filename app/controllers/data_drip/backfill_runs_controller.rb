@@ -49,6 +49,7 @@ module DataDrip
 
     def new
       @source_run = DataDrip::BackfillRun.find_by(id: params[:source_run_id])
+      @cell_selection = DataDrip::CellSelection.from_run(@source_run)
       @run =
         if @source_run
           DataDrip::BackfillRun.new(
